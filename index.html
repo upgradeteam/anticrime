@@ -166,6 +166,17 @@ section.block{margin-top:56px}
 .cm-item p{margin:0;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
 .cm-item small{color:var(--mist);font-size:12px}
 .cm-item .x{background:none;border:0;color:var(--mist);padding:4px}
+.lang{display:inline-flex;gap:2px;border:1px solid var(--line);border-radius:999px;padding:3px;background:rgba(4,32,47,.6)}
+.lang button{font:600 12px var(--mono);letter-spacing:.08em;color:var(--mist);background:none;border:0;padding:7px 11px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--silver);color:var(--brand)}
+#langGate{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3}
+.lb{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:640px}
+.lb li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:rgba(4,32,47,.6)}
+.lb .rk{font:600 15px var(--mono);color:var(--mist)}
+.lb li:nth-child(1) .rk{color:var(--tape)}
+.lb .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .nm small{display:block;color:var(--mist);font:500 11px var(--mono);letter-spacing:.06em}
+.lb .pt{font:600 16px var(--mono);color:var(--silver);white-space:nowrap}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:28px 20px;text-align:center;color:var(--mist)}
 .rounds{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 @media (max-width:760px){.rounds{grid-template-columns:1fr}}
@@ -244,6 +255,7 @@ input[type=range]{width:100%;accent-color:var(--silver)}
     <button id="gateBtn" class="btn" type="button">Kirish</button>
     <p class="gate-note">Tajriba ovoz bilan yaxshiroq. Telefon ovozini yoqing.</p>
   </div>
+  <div class="lang" id="langGate" role="group" aria-label="Til" data-lang-switch></div>
 </section>
 
 <!-- TEASER -->
@@ -290,6 +302,11 @@ input[type=range]{width:100%;accent-color:var(--silver)}
     <section class="block" id="eventsSec">
       <h2>Tadbirlar</h2>
       <div class="events" id="eventList"></div>
+    </section>
+
+    <section class="block" id="lbSec">
+      <h2>Reyting</h2>
+      <ol class="lb" id="lbList"></ol>
     </section>
 
     <section class="block">
@@ -380,6 +397,7 @@ input[type=range]{width:100%;accent-color:var(--silver)}
   <div class="sheet-h"><h3>Sozlamalar</h3><button class="icon-btn" data-close type="button" aria-label="Yopish" id="xSet"></button></div>
   <div class="srow first"><div>Musiqa<small>Fon musiqasi</small></div><button class="sw" id="swMusic" role="switch" aria-checked="true" aria-label="Musiqa"></button></div>
   <div style="padding:2px 2px 14px"><input type="range" id="vol" min="0" max="100" value="35" aria-label="Ovoz balandligi"></div>
+  <div class="srow"><div>Til</div><div class="lang" role="group" aria-label="Til" data-lang-switch></div></div>
   <button class="srow" id="rowTeaser" type="button"><div>Teaserni qayta ko‘rish<small>Qisqa kirish roligi</small></div><span class="muted">›</span></button>
   <button class="srow" id="rowAdmin" type="button"><div>Men adminman<small>Tadbir yaratish va skaner</small></div><span class="muted">›</span></button>
   <div class="srow"><div><small id="modeNote"></small></div></div>
@@ -463,14 +481,81 @@ const ICON = {
 };
 const setIcon = (node, name) => { node.replaceChildren(svgIcon(ICON[name])); };
 
-const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
-const DAYS = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+/* ================= tillar (uz / ru / en) ================= */
+const LANGS = ['uz', 'ru', 'en'];
+const I18N = {"+ Yangi tadbir": {"ru": "+ Новое мероприятие", "en": "+ New event"}, "40.3842, 71.7843 yoki Google/Yandex xarita havolasi": {"ru": "40.3842, 71.7843 или ссылка на карту Google/Яндекс", "en": "40.3842, 71.7843 or a Google/Yandex map link"}, "Admin panel": {"ru": "Админ-панель", "en": "Admin panel"}, "AntiCrime — jamoa bo‘lib jinoyat keysini tahlil qilasiz: gumon bildirasiz, dalillarni solishtirasiz va asoslangan xulosa taqdim etasiz.": {"ru": "AntiCrime — вы в команде разбираете уголовное дело: выдвигаете подозрения, сопоставляете улики и представляете обоснованный вывод.", "en": "AntiCrime: as a team, you work through a criminal case. You name a suspect, compare the evidence and present a reasoned conclusion."}, "Ballar": {"ru": "Баллы", "en": "Points"}, "Bekor qilish": {"ru": "Отменить", "en": "Cancel"}, "Chiqish": {"ru": "Выйти", "en": "Sign out"}, "Dalilni o‘qi.": {"ru": "Читай улики.", "en": "Read the evidence."}, "Davom etish": {"ru": "Продолжить", "en": "Continue"}, "Demo kirish": {"ru": "Демо-вход", "en": "Demo sign-in"}, "Demo rejim: Google hisobi ulanmagan. Ism va email faqat shu brauzerda saqlanadi. Haqiqiy sayt Firebase ulangach «Google bilan kirish» ishlaydi.": {"ru": "Демо-режим: аккаунт Google не подключён. Имя и email сохраняются только в этом браузере. На настоящем сайте «Войти через Google» работает после подключения Firebase.", "en": "Demo mode: no Google account is connected. Your name and email are saved only in this browser. On the real site, “Sign in with Google” works once Firebase is connected."}, "Fon musiqasi": {"ru": "Фоновая музыка", "en": "Background music"}, "Gumonni top.": {"ru": "Найди подозреваемого.", "en": "Find the suspect."}, "Hodisa joyi, dalillar va gumonlanuvchilar suratlari ko‘rsatiladi. Gumon qayta bildiriladi.": {"ru": "Показывают фото места происшествия, улик и подозреваемых. Команда снова называет подозреваемого.", "en": "You see photos of the crime scene, the evidence and the suspects. The team names its suspect again."}, "Hodisa tavsifi o‘qib eshittiriladi. 10 daqiqa muhokama, so‘ng jamoa dastlabki gumonini aytadi.": {"ru": "Зачитывают описание происшествия. 10 минут обсуждения, затем команда называет первого подозреваемого.", "en": "The case is read aloud. After 10 minutes of discussion, the team names its first suspect."}, "ISH № 001 · MAXFIY": {"ru": "ДЕЛО № 001 · СЕКРЕТНО", "en": "CASE № 001 · CLASSIFIED"}, "Intellektual simulyatsiya · 14–30 yosh": {"ru": "Интеллектуальная симуляция · 14–30 лет", "en": "Intellectual simulation · ages 14–30"}, "Ism": {"ru": "Имя", "en": "Name"}, "Ism (ixtiyoriy)": {"ru": "Имя (необязательно)", "en": "Name (optional)"}, "Jinoyatni sen ochasan.": {"ru": "Преступление раскроешь ты.", "en": "You will solve the crime."}, "Kamerani yoqish": {"ru": "Включить камеру", "en": "Turn on camera"}, "Kamerani o‘chirish": {"ru": "Выключить камеру", "en": "Turn off camera"}, "Kelgan": {"ru": "Пришли", "en": "Arrived"}, "Kelganlar ro‘yxati": {"ru": "Список пришедших", "en": "Arrivals"}, "Kelganlarni nusxalash (CSV)": {"ru": "Скопировать пришедших (CSV)", "en": "Copy arrivals (CSV)"}, "Kelmagan": {"ru": "Не пришли", "en": "Not arrived"}, "Kirish": {"ru": "Войти", "en": "Enter"}, "Koordinata kiritilsa Yandex va Google xaritada aniq nuqta ochiladi. Kiritilmasa manzil bo‘yicha qidiriladi.": {"ru": "С координатами Яндекс и Google Карты откроют точную точку. Без них поиск идёт по адресу.", "en": "With coordinates, Yandex and Google Maps open the exact spot. Without them, the maps search by address."}, "Koordinatalar yoki xarita havolasi": {"ru": "Координаты или ссылка на карту", "en": "Coordinates or map link"}, "Manzil": {"ru": "Адрес", "en": "Address"}, "Masalan: Farg‘ona sh., Mustaqillik ko‘chasi 1": {"ru": "Например: г. Фергана, ул. Мустакиллик, 1", "en": "For example: Fergana, Mustaqillik street 1"}, "Men adminman": {"ru": "Я админ", "en": "I'm the admin"}, "Musiqa": {"ru": "Музыка", "en": "Music"}, "Nomi": {"ru": "Название", "en": "Title"}, "Ovoz balandligi": {"ru": "Громкость", "en": "Volume"}, "O‘tkazib yuborish ›": {"ru": "Пропустить ›", "en": "Skip ›"}, "O‘yin qanday o‘tadi": {"ru": "Как проходит игра", "en": "How the game works"}, "O‘zbekiston bolalar tashkiloti Farg‘ona hududiy bo‘linmasi tashabbusi bilan.": {"ru": "По инициативе Ферганского регионального отделения Детской организации Узбекистана.", "en": "An initiative of the Fergana regional branch of the Children's Organization of Uzbekistan."}, "Profil": {"ru": "Профиль", "en": "Profile"}, "Qabul qilish": {"ru": "Отметить", "en": "Check in"}, "Qatnashganlik uchun ball": {"ru": "Баллы за участие", "en": "Points for attending"}, "Qidirish": {"ru": "Найти", "en": "Search"}, "Qisqa kirish roligi": {"ru": "Короткий вступительный ролик", "en": "Short intro video"}, "Rasm": {"ru": "Изображение", "en": "Image"}, "Rasm tanlash": {"ru": "Выбрать изображение", "en": "Choose image"}, "Rasmni olib tashlash": {"ru": "Убрать изображение", "en": "Remove image"}, "Ro‘yxatda": {"ru": "В списке", "en": "Registered"}, "Ro‘yxatda, lekin hali kelmaganlar": {"ru": "В списке, но ещё не пришли", "en": "Registered but not here yet"}, "Ro‘yxatdan o‘tish": {"ru": "Записаться", "en": "Register"}, "Sana va vaqt": {"ru": "Дата и время", "en": "Date and time"}, "Saqlash": {"ru": "Сохранить", "en": "Save"}, "Skaner": {"ru": "Сканер", "en": "Scanner"}, "Sozlamalar": {"ru": "Настройки", "en": "Settings"}, "Suratda — siyrat": {"ru": "Снимки и суть", "en": "Pictures and truth"}, "Tadbir": {"ru": "Мероприятие", "en": "Event"}, "Tadbir yaratish va skaner": {"ru": "Создание мероприятий и сканер", "en": "Create events and scan"}, "Tadbirlar": {"ru": "Мероприятия", "en": "Events"}, "Tahlil va tahmin": {"ru": "Анализ и версия", "en": "Analysis and guess"}, "Tajriba ovoz bilan yaxshiroq. Telefon ovozini yoqing.": {"ru": "Со звуком интереснее. Включите звук на телефоне.", "en": "It's better with sound. Turn your phone's sound on."}, "Tavsif": {"ru": "Описание", "en": "Description"}, "Teaser": {"ru": "Тизер", "en": "Teaser"}, "Teaserni qayta ko‘rish": {"ru": "Посмотреть тизер снова", "en": "Watch the teaser again"}, "Telefon raqami": {"ru": "Номер телефона", "en": "Phone number"}, "Telefon raqami (qo‘lda)": {"ru": "Номер телефона (вручную)", "en": "Phone number (by hand)"}, "Tergovchi suhbati skriptlari beriladi. Jamoa huquqiy bahoni o‘z ichiga olgan yakuniy xulosa yozadi.": {"ru": "Команда получает сценарии допроса и пишет итоговый вывод с правовой оценкой.", "en": "The team gets the investigator's interview scripts and writes a final conclusion with a legal assessment."}, "Yangi tadbir": {"ru": "Новое мероприятие", "en": "New event"}, "Yopish": {"ru": "Закрыть", "en": "Close"}, "Yuzma yuz…": {"ru": "Лицом к лицу…", "en": "Face to face…"}, "daqiqa muhokama": {"ru": "минут обсуждения", "en": "minutes of discussion"}, "kishi jamoada": {"ru": "человек в команде", "en": "people per team"}, "raund": {"ru": "раунда", "en": "rounds"}, " (Firebase ulanmadi, demo ishlatilmoqda)": {"ru": " (Firebase не подключился, работает демо)", "en": " (Firebase didn't connect, demo is running)"}, "23:47 — signal qabul qilindi": {"ru": "23:47 — получен сигнал", "en": "23:47 — signal received"}, "Hodisa joyi o‘rab olindi": {"ru": "Место происшествия оцеплено", "en": "Crime scene sealed off"}, "Dalil № 2": {"ru": "Улика № 2", "en": "Evidence № 2"}, "Ish ochildi": {"ru": "Дело открыто", "en": "Case opened"}, "Maxfiy": {"ru": "Секретно", "en": "Classified"}, "Guvoh gapirmaydi": {"ru": "Свидетель молчит", "en": "The witness won't talk"}, "Ekspertiza boshlandi": {"ru": "Экспертиза началась", "en": "Forensics started"}, "Iz qoldi": {"ru": "Остался след", "en": "A trace was left"}, "Kimdir kuzatmoqda…": {"ru": "Кто-то наблюдает…", "en": "Someone is watching…"}, "Har bir nigoh — ishora": {"ru": "Каждый взгляд — подсказка", "en": "Every glance is a clue"}, "Dalillarni bog‘la": {"ru": "Свяжи улики", "en": "Connect the evidence"}, "Gumonlanuvchi: noma’lum": {"ru": "Подозреваемый: неизвестен", "en": "Suspect: unknown"}, "9 xonali raqam kiriting": {"ru": "Введите 9-значный номер", "en": "Enter a 9-digit number"}, "9 xonali raqam kiriting.": {"ru": "Введите 9-значный номер.", "en": "Enter a 9-digit number."}, "Admin ruxsatini va internetni tekshiring.": {"ru": "Проверьте права админа и интернет.", "en": "Check admin access and your internet."}, "Admin tomonidan": {"ru": "От админа", "en": "From the admin"}, "Allaqachon kelgan": {"ru": "Уже отмечен", "en": "Already checked in"}, "Avval tadbir yarating": {"ru": "Сначала создайте мероприятие", "en": "Create an event first"}, "Avval tadbirni tanlang": {"ru": "Сначала выберите мероприятие", "en": "Choose an event first"}, "Ball kiriting": {"ru": "Введите баллы", "en": "Enter points"}, "Ball yozish": {"ru": "Начислить баллы", "en": "Add points"}, "Ballar shu telefon raqamiga yoziladi.": {"ru": "Баллы начисляются на этот номер телефона.", "en": "Points go to this phone number."}, "Ballarni yuklab bo‘lmadi. Internetni tekshiring.": {"ru": "Не удалось загрузить баллы. Проверьте интернет.", "en": "Couldn't load points. Check your internet."}, "Bekor qilib bo‘lmadi": {"ru": "Не удалось отменить", "en": "Couldn't undo"}, "Bekor qilindi": {"ru": "Отменено", "en": "Undone"}, "Bu AntiCrime QR kodi emas yoki raqam noto‘g‘ri.": {"ru": "Это не QR-код AntiCrime или номер неверный.", "en": "This isn't an AntiCrime QR code, or the number is wrong."}, "Bu Google hisob admin emas": {"ru": "Этот аккаунт Google не админ", "en": "This Google account isn't the admin"}, "Bu yerda kamera ishlamaydi. Raqamni qo‘lda kiriting.": {"ru": "Здесь камера не работает. Введите номер вручную.", "en": "The camera doesn't work here. Type the number by hand."}, "Demo rejim: ma’lumot faqat shu brauzerda saqlanadi": {"ru": "Демо-режим: данные хранятся только в этом браузере", "en": "Demo mode: data is saved only in this browser"}, "Demo rejim: yaratgan tadbirlaringiz faqat shu brauzerda saqlanadi.": {"ru": "Демо-режим: созданные мероприятия хранятся только в этом браузере.", "en": "Demo mode: events you create are saved only in this browser."}, "Firebase: ma’lumotlar bulutda saqlanadi": {"ru": "Firebase: данные хранятся в облаке", "en": "Firebase: data is saved in the cloud"}, "Google bilan kirish": {"ru": "Войти через Google", "en": "Sign in with Google"}, "Google bilan kirsangiz raqamingiz profilga saqlanadi va izoh qoldira olasiz. QR olish uchun kirish shart emas.": {"ru": "Если войти через Google, номер сохранится в профиле и можно оставлять комментарии. Для QR-кода вход не нужен.", "en": "Sign in with Google to save your number to your profile and leave comments. You don't need to sign in to get a QR code."}, "Google orqali kirib bo‘lmadi. Havolani Chrome yoki Safari’da oching.": {"ru": "Не удалось войти через Google. Откройте ссылку в Chrome или Safari.", "en": "Couldn't sign in with Google. Open the link in Chrome or Safari."}, "Hali hech kim skanerlanmadi.": {"ru": "Пока никого не отсканировали.", "en": "Nobody has been scanned yet."}, "Hali izoh yo‘q. Birinchi bo‘ling.": {"ru": "Комментариев пока нет. Будьте первым.", "en": "No comments yet. Be the first."}, "Hali tadbir yo‘q. «+ Yangi tadbir» tugmasi bilan yarating. Tadbir bo‘lmaguncha ro‘yxatdan o‘tish ochilmaydi.": {"ru": "Мероприятий пока нет. Создайте его кнопкой «+ Новое мероприятие». Пока мероприятий нет, запись закрыта.", "en": "No events yet. Create one with “+ New event”. Registration opens once there's an event."}, "Hammasi kelgan yoki ro‘yxat bo‘sh.": {"ru": "Все пришли или список пуст.", "en": "Everyone is here, or the list is empty."}, "Hozircha ball yo‘q. Tadbirda QR kodingiz skanerlansa, ball shu yerda ko‘rinadi.": {"ru": "Баллов пока нет. Когда ваш QR-код отсканируют на мероприятии, баллы появятся здесь.", "en": "No points yet. Once your QR code is scanned at an event, your points show up here."}, "Hozircha tadbir yo‘q. Admin tadbir yaratgach shu yerda ko‘rinadi, ro‘yxatdan o‘tish ham shunda ochiladi.": {"ru": "Мероприятий пока нет. Они появятся здесь, когда админ их создаст, и тогда откроется запись.", "en": "No events yet. They'll appear here once the admin creates one, and registration opens then."}, "Izoh yozish uchun Google bilan kiring": {"ru": "Войдите через Google, чтобы комментировать", "en": "Sign in with Google to comment"}, "Izoh yuborilmadi. Qayta urinib ko‘ring.": {"ru": "Комментарий не отправлен. Попробуйте ещё раз.", "en": "Your comment didn't send. Try again."}, "Izohni o‘chirish": {"ru": "Удалить комментарий", "en": "Delete comment"}, "Kameraga ruxsat berilmadi. Raqamni qo‘lda kiriting.": {"ru": "Нет доступа к камере. Введите номер вручную.", "en": "No camera access. Type the number by hand."}, "Koordinata topilmadi. Namuna: 40.3842, 71.7843. Qisqa havola (goo.gl) ishlamaydi, to‘liq havolani qo‘ying.": {"ru": "Координаты не найдены. Пример: 40.3842, 71.7843. Короткие ссылки (goo.gl) не работают, вставьте полную ссылку.", "en": "No coordinates found. Example: 40.3842, 71.7843. Short links (goo.gl) don't work, so paste the full link."}, "Koordinata tushunarsiz. Namuna: 40.3842, 71.7843": {"ru": "Координаты непонятны. Пример: 40.3842, 71.7843", "en": "Coordinates not recognised. Example: 40.3842, 71.7843"}, "Manzil yoki koordinata kiriting.": {"ru": "Введите адрес или координаты.", "en": "Enter an address or coordinates."}, "Nusxalab bo‘lmadi": {"ru": "Не удалось скопировать", "en": "Couldn't copy"}, "O‘chirib bo‘lmadi": {"ru": "Не удалось удалить", "en": "Couldn't delete"}, "O‘chirish": {"ru": "Удалить", "en": "Delete"}, "O‘zbekiston bolalar tashkiloti · Farg‘ona": {"ru": "Детская организация Узбекистана · Фергана", "en": "Children's Organization of Uzbekistan · Fergana"}, "QR kod olish": {"ru": "Получить QR-код", "en": "Get QR code"}, "Qo‘shimcha": {"ru": "Дополнительно", "en": "Walk-in"}, "Raqam 9 xonali bo‘lishi kerak, masalan 90 123 45 67.": {"ru": "Номер должен быть 9-значным, например 90 123 45 67.", "en": "The number must have 9 digits, for example 90 123 45 67."}, "Raqam hali kiritilmagan. Bosh sahifada kiriting.": {"ru": "Номер ещё не введён. Введите его на главной странице.", "en": "No number yet. Enter it on the main page."}, "Raqam noto‘g‘ri": {"ru": "Неверный номер", "en": "Wrong number"}, "Raqamni almashtirish": {"ru": "Сменить номер", "en": "Change number"}, "Rasmga saqlash": {"ru": "Сохранить картинкой", "en": "Save as image"}, "Rasmni o‘qib bo‘lmadi. JPG yoki PNG tanlang.": {"ru": "Не удалось прочитать изображение. Выберите JPG или PNG.", "en": "Couldn't read the image. Choose a JPG or PNG."}, "Ro‘yxatda yo‘q edi, qo‘shimcha qatnashchi sifatida yozildi.": {"ru": "Не был в списке, записан как дополнительный участник.", "en": "Wasn't registered, so added as a walk-in."}, "Ro‘yxatdan o‘tdingiz ✓": {"ru": "Вы записаны ✓", "en": "You're registered ✓"}, "Ro‘yxatdan o‘tgansiz ✓": {"ru": "Вы записаны ✓", "en": "Registered ✓"}, "Ro‘yxatdan o‘tish shart emas. Telefon raqamingizni kiriting: QR kod tayyor bo‘ladi, ballar shu raqamga yoziladi.": {"ru": "Регистрация не нужна. Введите номер телефона: QR-код будет готов, а баллы начислятся на этот номер.", "en": "No sign-up needed. Enter your phone number: your QR code is ready at once, and points go to that number."}, "SHAXSIY QR · ISHTIROKCHI": {"ru": "ЛИЧНЫЙ QR · УЧАСТНИК", "en": "PERSONAL QR · PARTICIPANT"}, "Sana va vaqtni tanlang.": {"ru": "Выберите дату и время.", "en": "Choose a date and time."}, "Saqlab bo‘lmadi": {"ru": "Не удалось сохранить", "en": "Couldn't save"}, "Saqlab bo‘lmadi. Admin ruxsatini va internetni tekshiring.": {"ru": "Не удалось сохранить. Проверьте права админа и интернет.", "en": "Couldn't save. Check admin access and your internet."}, "Saqlab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.": {"ru": "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.", "en": "Couldn't save. Check your internet and try again."}, "Saqlanmasa, rasmni bosib turing va «Rasmni saqlash»ni tanlang": {"ru": "Если не сохранилось, нажмите и удерживайте картинку и выберите «Сохранить изображение»", "en": "If it didn't save, press and hold the picture and choose “Save image”"}, "Server bilan aloqa yo‘q. Keyinroq qayta urinib ko‘ring.": {"ru": "Нет связи с сервером. Попробуйте позже.", "en": "Can't reach the server. Try again later."}, "Shaxsiy QR va ballaringiz": {"ru": "Личный QR и ваши баллы", "en": "Your personal QR and points"}, "Siz bu tadbirga allaqachon yozilgansiz": {"ru": "Вы уже записаны на это мероприятие", "en": "You're already registered for this event"}, "Sizning QR kodingiz": {"ru": "Ваш QR-код", "en": "Your QR code"}, "Tadbir nomini kiriting.": {"ru": "Введите название мероприятия.", "en": "Enter the event title."}, "Tadbir o‘chirildi": {"ru": "Мероприятие удалено", "en": "Event deleted"}, "Tadbir saqlandi": {"ru": "Мероприятие сохранено", "en": "Event saved"}, "Tadbirda qatnashdi": {"ru": "Участвовал в мероприятии", "en": "Attended an event"}, "Tadbirda shu QR kodni tashkilotchilarga ko‘rsating.": {"ru": "Покажите этот QR-код организаторам на мероприятии.", "en": "Show this QR code to the organisers at the event."}, "Tadbirni tahrirlash": {"ru": "Редактировать мероприятие", "en": "Edit event"}, "Tarix bo‘sh.": {"ru": "История пуста.", "en": "No history yet."}, "Yandex xarita": {"ru": "Яндекс Карты", "en": "Yandex Maps"}, "Yuklab bo‘lmadi.": {"ru": "Не удалось загрузить.", "en": "Couldn't load."}, "Ball": {"ru": "Баллы", "en": "Points"}, "Batafsil": {"ru": "Подробнее", "en": "More"}, "Izoh": {"ru": "Комментарий", "en": "Comment"}, "Izohingiz…": {"ru": "Ваш комментарий…", "en": "Your comment…"}, "Izohlar": {"ru": "Комментарии", "en": "Comments"}, "Kutilmoqda": {"ru": "Ожидается", "en": "Waiting"}, "Namuna": {"ru": "Пример", "en": "Sample"}, "Saqlandi": {"ru": "Сохранено", "en": "Saved"}, "Tahrirlash": {"ru": "Редактировать", "en": "Edit"}, "Yakunlangan": {"ru": "Завершено", "en": "Finished"}, "Yuborish": {"ru": "Отправить", "en": "Send"}, "Yuklanmoqda…": {"ru": "Загрузка…", "en": "Loading…"}, "Aniqmi?": {"ru": "Точно?", "en": "Sure?"}, "Foydalanuvchi": {"ru": "Пользователь", "en": "User"}, "QR tanilmadi": {"ru": "QR не распознан", "en": "QR not recognised"}, "QR yuklanmadi": {"ru": "QR не загрузился", "en": "QR didn't load"}, "Sabab (ixtiyoriy)": {"ru": "Причина (необязательно)", "en": "Reason (optional)"}, "ball": {"ru": "баллов", "en": "points"}, "QR kod va telefon raqami: ": {"ru": "QR-код и номер телефона: ", "en": "QR code and phone number: "}, "Raqamingiz: ": {"ru": "Ваш номер: ", "en": "Your number: "}, "✓ Nuqta: ": {"ru": "✓ Точка: ", "en": "✓ Spot: "}, " ball": {"ru": " баллов", "en": " points"}, "Qatnashgan uchun +": {"ru": "За участие +", "en": "For attending +"}, "Qabul qilindi · +": {"ru": "Отмечен · +", "en": "Checked in · +"}, "Jami ballari: ": {"ru": "Всего баллов: ", "en": "Total points: "}, "Nusxalandi (": {"ru": "Скопировано (", "en": "Copied ("}, " ta)": {"ru": ")", "en": ")"}, "hozir": {"ru": "только что", "en": "just now"}, " daq. oldin": {"ru": " мин. назад", "en": " min ago"}, " soat oldin": {"ru": " ч назад", "en": " h ago"}, "Til": {"ru": "Язык", "en": "Language"}, "Reyting": {"ru": "Рейтинг", "en": "Leaderboard"}, "Hozircha reyting bo‘sh. Tadbirlarda ball to‘plang.": {"ru": "Рейтинг пока пуст. Набирайте баллы на мероприятиях.", "en": "The leaderboard is empty for now. Earn points at events."}, "Ishtirokchi": {"ru": "Участник", "en": "Participant"}, "Eng ko‘p ball to‘plaganlar": {"ru": "Больше всего баллов", "en": "Most points"}};
+let LANG = LANGS.includes(ls.get('ac_lang')) ? ls.get('ac_lang') : 'uz';
+const T = str => {
+  if (LANG === 'uz' || typeof str !== 'string') return str;
+  const m = str.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const hit = I18N[str] || I18N[m[2]];
+  if (!hit) return str;
+  return I18N[str] ? hit[LANG] : m[1] + hit[LANG] + m[3];
+};
+const trOrig = new WeakMap();
+function trText(n) {
+  if (n.parentElement && n.parentElement.closest('script,style,[data-no-i18n]')) return;
+  const cur = n.data, rec = trOrig.get(n);
+  const src = rec && cur === rec.shown ? rec.orig : cur;
+  const out = T(src);
+  trOrig.set(n, { orig: src, shown: out });
+  if (out !== cur) n.data = out;
+}
+const TR_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+const attrOrig = new WeakMap();
+function trAttrs(e) {
+  let rec = attrOrig.get(e); if (!rec) { rec = {}; attrOrig.set(e, rec); }
+  TR_ATTRS.forEach(a => {
+    if (!e.hasAttribute(a)) return;
+    const cur = e.getAttribute(a), r = rec[a];
+    const src = r && cur === r.shown ? r.orig : cur;
+    const out = T(src); rec[a] = { orig: src, shown: out };
+    if (out !== cur) e.setAttribute(a, out);
+  });
+}
+function trTree(root) {
+  if (root.nodeType === 3) { trText(root); return; }
+  if (root.nodeType !== 1) return;
+  trAttrs(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n; while ((n = w.nextNode())) { if (n.nodeType === 3) trText(n); else trAttrs(n); }
+}
+new MutationObserver(ms => ms.forEach(m => {
+  if (m.type === 'characterData') trText(m.target);
+  else if (m.type === 'attributes') trAttrs(m.target);
+  else m.addedNodes.forEach(trTree);
+})).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+function paintLangSwitch() {
+  $$('[data-lang-switch]').forEach(box => {
+    box.replaceChildren(...LANGS.map(l => el('button', { type: 'button', 'data-no-i18n': '1', 'aria-pressed': String(l === LANG), text: l.toUpperCase(), onclick: () => setLang(l) })));
+  });
+}
+function setLang(l) {
+  if (!LANGS.includes(l) || l === LANG) return;
+  LANG = l; ls.set('ac_lang', l); document.documentElement.lang = l;
+  trTree(document.body); paintLangSwitch();
+  if (typeof onLangChange === 'function') onLangChange();
+}
+document.documentElement.lang = LANG;
+
+const MONTHS_L = {
+  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
+  ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+};
+const DAYS_L = {
+  uz: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'],
+  ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+};
+const monthName = m => MONTHS_L[LANG][m];
 const p2 = n => String(n).padStart(2, '0');
 const fmtTime = ms => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
-const fmtDay = ms => { const d = new Date(ms); return d.getDate() + '-' + MONTHS[d.getMonth()] + ', ' + DAYS[d.getDay()]; };
+const fmtDay = ms => { const d = new Date(ms), M = MONTHS_L[LANG][d.getMonth()], W = DAYS_L[LANG][d.getDay()];
+  return LANG === 'uz' ? d.getDate() + '-' + M + ', ' + W : LANG === 'ru' ? d.getDate() + ' ' + M + ', ' + W : W + ', ' + d.getDate() + ' ' + M; };
 const fmtFull = ms => fmtDay(ms) + ' · ' + fmtTime(ms);
 const fmtStamp = ms => { const d = new Date(ms); return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' ' + fmtTime(ms); };
-const ago = ms => { const s = (Date.now() - ms) / 1000; if (s < 60) return 'hozir'; if (s < 3600) return Math.floor(s / 60) + ' daq. oldin'; if (s < 86400) return Math.floor(s / 3600) + ' soat oldin'; return fmtStamp(ms); };
+const ago = ms => { const s = (Date.now() - ms) / 1000; if (s < 60) return T('hozir'); if (s < 3600) return Math.floor(s / 60) + T(' daq. oldin'); if (s < 86400) return Math.floor(s / 3600) + T(' soat oldin'); return fmtStamp(ms); };
 const toLocalInput = ms => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
 
 /* telefon: ichkarida 9 xonali (90 123 45 67), bazada 998 bilan */
@@ -568,7 +653,7 @@ function makeDemo() {
       const k = key(d9); const a = (D.att[eid] = D.att[eid] || {});
       if (a[k]) return { status: 'already', at: a[k].at, points: a[k].points };
       const r = (D.reg[eid] || {})[k]; const pts = ev.points || 0; const total = bump(k, pts);
-      a[k] = { phone: k, name: r ? r.name || '' : '', registered: !!r, at: Date.now(), points: pts, by };
+      a[k] = { phone: k, name: r ? r.name || '' : '', registered: !!r, at: Date.now(), points: pts, by }; if (a[k].name) D.people[k].name = a[k].name;
       addScore(k, { eventId: eid, eventTitle: ev.title, delta: pts, reason: 'Tadbirda qatnashdi', at: Date.now() });
       persist(); return { status: 'ok', points: pts, total, name: a[k].name, registered: !!r };
     },
@@ -582,6 +667,7 @@ function makeDemo() {
     watchComments: (eid, cb) => watch(() => Object.values(D.com[eid] || {}).sort((a, b) => b.at - a.at), cb),
     async addComment(eid, c) { const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); (D.com[eid] = D.com[eid] || {})[id] = { ...c, id }; persist(); },
     async deleteComment(eid, cid) { if (D.com[eid]) delete D.com[eid][cid]; persist(); },
+    watchBoard: cb => watch(() => Object.entries(D.people).filter(([, p]) => (p.points || 0) > 0).map(([k, p]) => { let name = p.name || ''; if (!name) Object.values(D.reg).forEach(r => { if (r[k] && r[k].name) name = r[k].name; }); return { id: k, name, tail: k.slice(-2), points: p.points || 0 }; }).sort((a, b) => b.points - a.points).slice(0, 20), cb),
     async getUserPhone(uid) { return (D.users[uid] || {}).phone || ''; },
     async setUserPhone(uid, phone) { D.users[uid] = { ...(D.users[uid] || {}), phone }; persist(); }
   };
@@ -594,6 +680,12 @@ async function makeFirebase(cfg) {
   const app = A.initializeApp(cfg), auth = Au.getAuth(app), db = F.getFirestore(app);
   const snapList = (q, cb) => F.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => cb([]));
   const ref = (...p) => F.doc(db, ...p);
+  /* ochiq reyting: telefon raqamsiz, faqat ism, oxirgi 2 raqam va ball */
+  const boardSet = (tx, k, p, total, name, at) => {
+    const d = p.exists() ? p.data() : {}; const bid = d.bid || F.doc(F.collection(db, 'board')).id; const nm = (name || d.name || '').slice(0, 60);
+    tx.set(ref('board', bid), { name: nm, tail: k.slice(-2), points: total, updatedAt: at });
+    return { bid, name: nm };
+  };
   return {
     mode: 'firebase', label: 'Firebase: ma’lumotlar bulutda saqlanadi',
     auth: {
@@ -603,6 +695,7 @@ async function makeFirebase(cfg) {
     },
     async checkAdmin(u) { if (!u) return false; try { await F.getDocFromServer(ref('meta', 'admin')); return true; } catch (e) { return false; } },
     watchEvents: cb => snapList(F.query(F.collection(db, 'events'), F.orderBy('startsAt', 'asc')), cb),
+    watchBoard: cb => snapList(F.query(F.collection(db, 'board'), F.orderBy('points', 'desc'), F.limit(20)), cb),
     async saveEvent(ev) { const { id, ...rest } = ev; Object.keys(rest).forEach(k => rest[k] === undefined && delete rest[k]); if (id) { await F.setDoc(ref('events', id), rest); return id; } const r = await F.addDoc(F.collection(db, 'events'), { ...rest, createdAt: Date.now() }); return r.id; },
     async deleteEvent(id) { await F.deleteDoc(ref('events', id)); },
     async register(eid, d9, name, title) {
@@ -626,7 +719,7 @@ async function makeFirebase(cfg) {
         const a = await tx.get(aref); if (a.exists()) { out = { status: 'already', at: a.data().at, points: a.data().points }; return; }
         const r = await tx.get(rref), p = await tx.get(pref); const pts = ev.points || 0; const total = (p.exists() ? (p.data().points || 0) : 0) + pts; const name = r.exists() ? (r.data().name || '') : ''; const at = Date.now();
         tx.set(aref, { phone: k, name, registered: r.exists(), at, points: pts, by });
-        tx.set(pref, { phone: k, points: total, updatedAt: at }, { merge: true });
+        tx.set(pref, { phone: k, points: total, updatedAt: at, ...boardSet(tx, k, p, total, name, at) }, { merge: true });
         tx.set(F.doc(F.collection(db, 'people', k, 'scores')), { eventId: eid, eventTitle: ev.title, delta: pts, reason: 'Tadbirda qatnashdi', at });
         out = { status: 'ok', points: pts, total, name, registered: r.exists() };
       });
@@ -636,7 +729,8 @@ async function makeFirebase(cfg) {
       const k = key(d9), aref = ref('events', eid, 'attendees', k), pref = ref('people', k);
       await F.runTransaction(db, async tx => {
         const a = await tx.get(aref); if (!a.exists()) return; const p = await tx.get(pref); const pts = a.data().points || 0; const at = Date.now();
-        tx.delete(aref); tx.set(pref, { phone: k, points: (p.exists() ? (p.data().points || 0) : 0) - pts, updatedAt: at }, { merge: true });
+        const total = (p.exists() ? (p.data().points || 0) : 0) - pts;
+        tx.delete(aref); tx.set(pref, { phone: k, points: total, updatedAt: at, ...boardSet(tx, k, p, total, '', at) }, { merge: true });
         tx.set(F.doc(F.collection(db, 'people', k, 'scores')), { eventId: eid, eventTitle: ev.title, delta: -pts, reason: 'Bekor qilindi', at });
       });
     },
@@ -644,7 +738,7 @@ async function makeFirebase(cfg) {
       const k = key(d9), pref = ref('people', k); let total = 0;
       await F.runTransaction(db, async tx => {
         const p = await tx.get(pref); total = (p.exists() ? (p.data().points || 0) : 0) + delta; const at = Date.now();
-        tx.set(pref, { phone: k, points: total, updatedAt: at }, { merge: true });
+        tx.set(pref, { phone: k, points: total, updatedAt: at, ...boardSet(tx, k, p, total, '', at) }, { merge: true });
         tx.set(F.doc(F.collection(db, 'people', k, 'scores')), { eventId: '', eventTitle: '', delta, reason: reason || 'Admin tomonidan', at });
       });
       return total;
@@ -693,7 +787,7 @@ function setMusic(on) { music.on = on; ls.set('ac_music', on ? '1' : '0'); apply
 const CAPS = ['23:47 — signal qabul qilindi', 'Hodisa joyi o‘rab olindi', 'Dalil № 2', 'Ish ochildi', 'Maxfiy', 'Guvoh gapirmaydi', 'Ekspertiza boshlandi', 'Iz qoldi', 'Kimdir kuzatmoqda…', 'Har bir nigoh — ishora', 'Dalillarni bog‘la', 'Gumonlanuvchi: noma’lum'];
 const vid = $('#tzVideo');
 const tz = { idx: -1, raf: 0, timer: 0, revealed: false, typer: 0 };
-function typeCap(txt) { clearInterval(tz.typer); const c = $('#tzCap'); c.textContent = ''; let i = 0; tz.typer = setInterval(() => { c.textContent = txt.slice(0, ++i); if (i >= txt.length) clearInterval(tz.typer); }, 24); }
+function typeCap(txt) { txt = T(txt); clearInterval(tz.typer); const c = $('#tzCap'); c.textContent = ''; let i = 0; tz.typer = setInterval(() => { c.textContent = txt.slice(0, ++i); if (i >= txt.length) clearInterval(tz.typer); }, 24); }
 function onCut(i) {
   typeCap(CAPS[i] || '');
   if (!reduce) { const t = $('#teaser'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); }
@@ -753,22 +847,22 @@ async function drawTicket(d9) {
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b3a53'); g.addColorStop(1, '#04202f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.strokeStyle = 'rgba(207,216,223,.22)'; x.lineWidth = 3; x.beginPath(); x.roundRect(18, 18, W - 36, H - 36, 34); x.stroke();
   const logo = await loadImg(LOGO); const lw = 640, lh = lw * logo.height / logo.width; x.drawImage(logo, (W - lw) / 2, 90, lw, lh);
-  x.textAlign = 'center'; x.fillStyle = '#8fa6b6'; x.font = '500 30px "IBM Plex Mono",monospace'; x.fillText('SHAXSIY QR · ISHTIROKCHI', W / 2, 340);
+  x.textAlign = 'center'; x.fillStyle = '#8fa6b6'; x.font = '500 30px "IBM Plex Mono",monospace'; x.fillText(T('SHAXSIY QR · ISHTIROKCHI'), W / 2, 340);
   x.fillStyle = '#fff'; x.beginPath(); x.roundRect(150, 380, 700, 700, 36); x.fill();
   if (typeof qrcode === 'function') {
     const m = qrMatrix(qrPayload(d9)), n = m.length, cell = Math.floor(620 / n), off = 150 + (700 - cell * n) / 2, offY = 380 + (700 - cell * n) / 2;
     x.fillStyle = '#02121f'; for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (m[r][q]) x.fillRect(off + q * cell, offY + r * cell, cell, cell);
-  } else { x.fillStyle = '#02121f'; x.font = '600 34px sans-serif'; x.fillText('QR yuklanmadi', W / 2, 740); }
+  } else { x.fillStyle = '#02121f'; x.font = '600 34px sans-serif'; x.fillText(T('QR yuklanmadi'), W / 2, 740); }
   x.fillStyle = '#e8eef2'; x.font = '600 64px "IBM Plex Mono",monospace'; x.fillText(pretty(d9), W / 2, 1180);
   x.strokeStyle = 'rgba(207,216,223,.35)'; x.setLineDash([14, 12]); x.lineWidth = 3; x.beginPath(); x.moveTo(60, 1250); x.lineTo(W - 60, 1250); x.stroke(); x.setLineDash([]);
   x.fillStyle = '#04202f'; [0, W].forEach(px => { x.beginPath(); x.arc(px, 1250, 30, 0, Math.PI * 2); x.fill(); });
-  x.fillStyle = '#cfd8df'; x.font = '500 34px "Hanken Grotesk",sans-serif'; x.fillText('Tadbirda shu QR kodni tashkilotchilarga ko‘rsating.', W / 2, 1330);
-  x.fillStyle = '#8fa6b6'; x.font = '500 28px "Hanken Grotesk",sans-serif'; x.fillText('Ballar shu telefon raqamiga yoziladi.', W / 2, 1384);
-  x.fillText('O‘zbekiston bolalar tashkiloti · Farg‘ona', W / 2, 1436);
+  x.fillStyle = '#cfd8df'; x.font = '500 34px "Hanken Grotesk",sans-serif'; x.fillText(T('Tadbirda shu QR kodni tashkilotchilarga ko‘rsating.'), W / 2, 1330);
+  x.fillStyle = '#8fa6b6'; x.font = '500 28px "Hanken Grotesk",sans-serif'; x.fillText(T('Ballar shu telefon raqamiga yoziladi.'), W / 2, 1384);
+  x.fillText(T('O‘zbekiston bolalar tashkiloti · Farg‘ona'), W / 2, 1436);
   return c;
 }
 const ticketCache = {};
-async function ticketUrl(d9) { if (!ticketCache[d9]) { const c = await drawTicket(d9); ticketCache[d9] = c.toDataURL('image/png'); } return ticketCache[d9]; }
+async function ticketUrl(d9) { const k = d9 + '|' + LANG; if (!ticketCache[k]) { const c = await drawTicket(d9); ticketCache[k] = c.toDataURL('image/png'); } return ticketCache[k]; }
 async function saveTicket(d9) {
   const c = await drawTicket(d9); const blob = await new Promise(r => c.toBlob(r, 'image/png')); const name = `AntiCrime-QR-${d9.slice(-4)}.png`;
   const dl = await useCap('downloads');
@@ -800,12 +894,12 @@ function renderQr() {
   }
   const p = S.person;
   c.append(el('h3', { text: 'Sizning QR kodingiz' }));
-  const img = el('img', { class: 'ticket-img', alt: 'QR kod va telefon raqami: ' + pretty(S.phone) });
+  const img = el('img', { class: 'ticket-img', alt: T('QR kod va telefon raqami: ') + pretty(S.phone) });
   const ph = S.phone; ticketUrl(ph).then(u => { if (ph === S.phone) img.src = u; }).catch(() => { });
   c.append(img);
   c.append(el('div', { class: 'points' }, el('b', { text: p ? String(p.points) : '…' }), el('span', { text: 'ball' })));
   if (p && p.error) c.append(el('p', { class: 'err', text: 'Ballarni yuklab bo‘lmadi. Internetni tekshiring.' }));
-  if (p && p.scores.length) c.append(el('ul', { class: 'hist' }, p.scores.slice(0, 5).map(s => el('li', {}, el('span', { text: (s.eventTitle || s.reason || 'Ball') + ' · ' + fmtStamp(s.at) }), el('span', { class: s.delta >= 0 ? 'pos' : 'neg', text: (s.delta >= 0 ? '+' : '') + s.delta })))));
+  if (p && p.scores.length) c.append(el('ul', { class: 'hist' }, p.scores.slice(0, 5).map(s => el('li', {}, el('span', { text: (s.eventTitle || T(s.reason || 'Ball')) + ' · ' + fmtStamp(s.at) }), el('span', { class: s.delta >= 0 ? 'pos' : 'neg', text: (s.delta >= 0 ? '+' : '') + s.delta })))));
   else if (p) c.append(el('p', { class: 'muted', text: 'Hozircha ball yo‘q. Tadbirda QR kodingiz skanerlansa, ball shu yerda ko‘rinadi.' }));
   c.append(el('div', { class: 'row-btns' },
     el('button', { class: 'btn sm', type: 'button', text: 'Rasmga saqlash', onclick: () => saveTicket(S.phone) }),
@@ -831,7 +925,7 @@ function renderEvents() {
 function buildEvent(ev) {
   const d = new Date(ev.startsAt), past = isPast(ev), reg = S.regIds.has(ev.id), links = mapLinks(ev);
   const img = el('div', { class: 'ev-img' }, ev.image ? el('img', { src: ev.image, alt: '', loading: 'lazy' }) : null,
-    el('div', { class: 'ev-date' }, el('b', { text: String(d.getDate()) }), el('span', { text: MONTHS[d.getMonth()].slice(0, 3) })),
+    el('div', { class: 'ev-date' }, el('b', { text: String(d.getDate()) }), el('span', { text: monthName(d.getMonth()).slice(0, 3) })),
     ev.demo ? el('span', { class: 'chip warn ev-flag', text: 'Namuna' }) : (past ? el('span', { class: 'chip ev-flag', text: 'Yakunlangan' }) : null));
   const desc = el('div', { class: 'desc clamp', text: ev.description || '' });
   const more = (ev.description || '').length > 140 ? el('button', { class: 'linkbtn', type: 'button', text: 'Batafsil', onclick: e => { const o = desc.classList.toggle('clamp'); e.target.textContent = o ? 'Batafsil' : 'Yopish'; } }) : null;
@@ -842,7 +936,7 @@ function buildEvent(ev) {
       el('div', { class: 'meta' },
         el('div', {}, svgIcon(ICON.clock), el('span', { text: fmtFull(ev.startsAt) })),
         ev.address ? el('div', {}, svgIcon(ICON.pin), el('span', { text: ev.address })) : null,
-        ev.points ? el('div', {}, svgIcon(ICON.coin), el('span', { text: 'Qatnashgan uchun +' + ev.points + ' ball' })) : null),
+        ev.points ? el('div', {}, svgIcon(ICON.coin), el('span', { text: T('Qatnashgan uchun +') + ev.points + T(' ball') })) : null),
       el('div', { class: 'maps' }, el('a', { class: 'y', href: links.yandex, target: '_blank', rel: 'noopener', text: 'Yandex xarita' }), el('a', { class: 'g', href: links.google, target: '_blank', rel: 'noopener', text: 'Google Maps' })),
       ev.description ? desc : null, more,
       el('div', { class: 'ev-actions' }, regBtn, cmBtn),
@@ -876,7 +970,7 @@ function paintComments(eid, box, list) {
     const av = el('div', { class: 'av' }); const photo = typeof c.photo === 'string' && c.photo.startsWith('https://') ? c.photo : '';
     if (photo) av.append(el('img', { src: photo, alt: '', referrerpolicy: 'no-referrer', onerror: e => { e.target.remove(); av.textContent = (c.name || '?')[0].toUpperCase(); } })); else av.textContent = (c.name || '?')[0].toUpperCase();
     const mine = S.user && c.uid === S.user.uid;
-    L.append(el('div', { class: 'cm-item' }, av, el('div', {}, el('small', { text: (c.name || 'Foydalanuvchi') + ' · ' + ago(c.at) }), el('p', { text: c.text })),
+    L.append(el('div', { class: 'cm-item' }, av, el('div', {}, el('small', { text: (c.name || T('Foydalanuvchi')) + ' · ' + ago(c.at) }), el('p', { text: c.text })),
       (mine || isAdmin()) ? el('button', { class: 'x', type: 'button', 'aria-label': 'Izohni o‘chirish', onclick: () => B.deleteComment(eid, c.id).catch(() => toast('O‘chirib bo‘lmadi')) }, svgIcon(ICON.trash, 'width="16" height="16" style="stroke:currentColor;fill:none;stroke-width:1.8"')) : null));
   });
 }
@@ -927,7 +1021,7 @@ function renderProfile() {
   const u = S.user, av = el('div', { class: 'av' }); const photo = typeof u.photo === 'string' && u.photo.startsWith('https://') ? u.photo : '';
   if (photo) av.append(el('img', { src: photo, alt: '', referrerpolicy: 'no-referrer' })); else av.textContent = (u.name || '?')[0].toUpperCase();
   box.append(el('div', { class: 'who' }, av, el('div', {}, el('b', { text: u.name || '' }), el('div', { class: 'muted', text: u.email || '' }), isAdmin() ? el('span', { class: 'chip ok', text: 'Admin' }) : null)));
-  box.append(el('p', { class: 'muted', text: S.phone ? 'Raqamingiz: ' + pretty(S.phone) : 'Raqam hali kiritilmagan. Bosh sahifada kiriting.' }));
+  box.append(el('p', { class: 'muted', text: S.phone ? T('Raqamingiz: ') + pretty(S.phone) : 'Raqam hali kiritilmagan. Bosh sahifada kiriting.' }));
   box.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn ghost sm', type: 'button', text: 'Chiqish', onclick: async () => { await B.auth.signOut(); closeM('mProfile'); } })));
 }
 async function onUserChange(u) {
@@ -943,7 +1037,7 @@ async function onUserChange(u) {
 }
 
 /* ================= sozlamalar ================= */
-function paintModeNote() { $('#modeNote').textContent = B ? B.label + (S.backendError ? ' (Firebase ulanmadi, demo ishlatilmoqda)' : '') : ''; }
+function paintModeNote() { $('#modeNote').textContent = B ? T(B.label) + (S.backendError ? T(' (Firebase ulanmadi, demo ishlatilmoqda)') : '') : ''; }
 $('#btnSettings').addEventListener('click', () => { paintModeNote(); openM('mSettings'); });
 $('#btnProfile').addEventListener('click', () => { renderProfile(); openM('mProfile'); });
 $('#btnMusic').addEventListener('click', () => setMusic(!music.on));
@@ -967,12 +1061,31 @@ async function openAdmin() {
   S.adminOn = true; showAdmin();
 }
 
+
+/* ================= reyting ================= */
+let boardRows = [];
+function renderBoard() {
+  const L = $('#lbList'); if (!L) return;
+  const rows = boardRows.filter(r => (r.points || 0) > 0);
+  if (!rows.length) { L.replaceChildren(el('li', { class: 'empty', style: 'display:block', text: 'Hozircha reyting bo‘sh. Tadbirlarda ball to‘plang.' })); return; }
+  L.replaceChildren(...rows.map((r, i) => el('li', {},
+    el('span', { class: 'rk', text: '#' + (i + 1) }),
+    el('div', { class: 'nm' }, el('b', { 'data-no-i18n': '1', text: r.name || T('Ishtirokchi') }), el('small', { 'data-no-i18n': '1', text: '+998 ·· ··· ·· ' + (r.tail || '··') })),
+    el('span', { class: 'pt', text: String(r.points) }))));
+}
+function onLangChange() {
+  renderQr(); cards.forEach((_, id) => closeComments(id, true)); cards.clear(); renderEvents(); renderBoard(); paintModeNote();
+  if ($('#mProfile').classList.contains('on')) renderProfile();
+  if (admin.classList.contains('on')) { renderAdminEvents(); fillScanSelect(); }
+}
+
 /* ================= ishga tushirish ================= */
 async function boot() {
   $$('img[data-logo]').forEach(i => { i.src = LOGO; });
   $$('[id^=x]').forEach(b => { if (b.classList.contains('icon-btn')) b.append(svgIcon(ICON.close)); });
   setIcon($('#btnSettings'), 'gear'); paintAvatar(); applyMusicUi(); buildFp(); bindPhoneInput($('#scPhone')); bindPhoneInput($('#ptPhone'));
-  renderQr(); renderEvents();
+  paintLangSwitch(); trTree(document.body);
+  renderQr(); renderEvents(); renderBoard();
   let backend = null;
   if (CONFIG.FIREBASE) {
     try { backend = await Promise.race([makeFirebase(CONFIG.FIREBASE), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 9000))]); }
@@ -981,6 +1094,7 @@ async function boot() {
   B = backend || makeDemo();
   B.auth.onChange(onUserChange);
   B.watchEvents(evs => { S.events = evs; renderEvents(); adminEventsChanged(); });
+  B.watchBoard(rows => { boardRows = rows; renderBoard(); });
   if (S.phone) refreshPerson();
 }
 
@@ -1033,7 +1147,7 @@ function paintImg() { const p = $('#fImgPrev'); p.hidden = !form.image; if (form
 function coordHint() {
   const v = $('#fCoords').value.trim(), h = $('#fCoordsHint');
   if (!v) { h.textContent = 'Koordinata kiritilsa Yandex va Google xaritada aniq nuqta ochiladi. Kiritilmasa manzil bo‘yicha qidiriladi.'; return; }
-  const c = parseCoords(v); h.textContent = c ? `✓ Nuqta: ${c.lat}, ${c.lng}` : 'Koordinata topilmadi. Namuna: 40.3842, 71.7843. Qisqa havola (goo.gl) ishlamaydi, to‘liq havolani qo‘ying.';
+  const c = parseCoords(v); h.textContent = c ? T('✓ Nuqta: ') + c.lat + ', ' + c.lng : 'Koordinata topilmadi. Namuna: 40.3842, 71.7843. Qisqa havola (goo.gl) ishlamaydi, to‘liq havolani qo‘ying.';
 }
 $('#fCoords').addEventListener('input', coordHint);
 async function fileToDataUrl(file, maxW = 1000) {
@@ -1086,7 +1200,7 @@ function paintScan() {
   const L = $('#scList'); L.replaceChildren();
   if (!sc.att.length) L.append(el('p', { class: 'muted', text: 'Hali hech kim skanerlanmadi.' }));
   [...sc.att].sort((a, b) => b.at - a.at).forEach(a => L.append(el('div', { class: 'person' },
-    el('div', {}, el('div', { class: 'ph', text: pretty(d9of(a.phone)) }), el('small', { text: (a.name ? a.name + ' · ' : '') + fmtTime(a.at) + (a.points ? ' · +' + a.points + ' ball' : '') })),
+    el('div', {}, el('div', { class: 'ph', text: pretty(d9of(a.phone)) }), el('small', { text: (a.name ? a.name + ' · ' : '') + fmtTime(a.at) + (a.points ? ' · +' + a.points + T(' ball') : '') })),
     el('span', { class: 'chip ' + (a.registered ? 'ok' : 'warn'), text: a.registered ? 'Ro‘yxatda' : 'Qo‘shimcha' }))));
   const M = $('#scMissing'); M.replaceChildren();
   if (!miss.length) M.append(el('p', { class: 'muted', text: 'Hammasi kelgan yoki ro‘yxat bo‘sh.' }));
@@ -1106,7 +1220,7 @@ async function handleCode(raw) {
     if (r.status === 'ok') {
       sc.last = { eid: ev.id, d };
       const undo = el('button', { class: 'btn ghost sm', type: 'button', text: 'Bekor qilish', onclick: async () => { try { await B.revoke(ev.id, d, ev); showRes('warn', 'Bekor qilindi', pretty(d)); } catch (e) { toast('Bekor qilib bo‘lmadi'); } } });
-      showRes('ok', 'Qabul qilindi · +' + r.points + ' ball', pretty(d) + (r.name ? ' · ' + r.name : ''), 'Jami ballari: ' + r.total, r.registered ? '' : 'Ro‘yxatda yo‘q edi, qo‘shimcha qatnashchi sifatida yozildi.', undo);
+      showRes('ok', T('Qabul qilindi · +') + r.points + T(' ball'), pretty(d) + (r.name ? ' · ' + r.name : ''), T('Jami ballari: ') + r.total, r.registered ? '' : 'Ro‘yxatda yo‘q edi, qo‘shimcha qatnashchi sifatida yozildi.', undo);
     } else showRes('warn', 'Allaqachon kelgan', pretty(d) + ' · ' + fmtTime(r.at));
   } catch (e) { showRes('bad', 'Saqlab bo‘lmadi', 'Admin ruxsatini va internetni tekshiring.'); }
 }
@@ -1135,7 +1249,7 @@ $('#scCsv').addEventListener('click', async () => {
   const ev = S.events.find(e => e.id === sc.eid); if (!ev) return;
   const rows = [['telefon', 'ism', 'vaqt', 'holat', 'ball'], ...sc.att.sort((a, b) => a.at - b.at).map(a => ['+' + a.phone, a.name || '', fmtStamp(a.at), a.registered ? 'royxatda' : 'qoshimcha', a.points || 0])];
   const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
-  try { await navigator.clipboard.writeText(csv); toast('Nusxalandi (' + sc.att.length + ' ta)'); } catch (e) { toast('Nusxalab bo‘lmadi'); }
+  try { await navigator.clipboard.writeText(csv); toast(T('Nusxalandi (') + sc.att.length + T(' ta)')); } catch (e) { toast('Nusxalab bo‘lmadi'); }
 });
 
 /* ---------- ballar ---------- */
@@ -1150,7 +1264,7 @@ async function loadPt() {
     el('div', { class: 'card', style: 'margin-top:16px' }, el('h3', { text: pretty(ptCur) }), el('div', { class: 'points' }, el('b', { text: String(p.points) }), el('span', { text: 'ball' })),
       el('form', { class: 'form', onsubmit: async e => { e.preventDefault(); const n = parseInt(delta.value, 10); if (!n) { toast('Ball kiriting'); return; } try { await B.addPoints(ptCur, n, reason.value.trim()); toast('Saqlandi'); loadPt(); } catch (x) { toast('Saqlab bo‘lmadi'); } } },
         el('div', { class: 'chips' }, chips), el('div', { class: 'grid2' }, delta, reason), el('div', { class: 'row-btns', style: 'margin:0' }, el('button', { class: 'btn sm', type: 'submit', text: 'Ball yozish' }))),
-      p.scores.length ? el('ul', { class: 'hist' }, p.scores.map(s => el('li', {}, el('span', { text: (s.eventTitle || s.reason || 'Ball') + ' · ' + fmtStamp(s.at) }), el('span', { class: s.delta >= 0 ? 'pos' : 'neg', text: (s.delta >= 0 ? '+' : '') + s.delta })))) : el('p', { class: 'muted', text: 'Tarix bo‘sh.' })));
+      p.scores.length ? el('ul', { class: 'hist' }, p.scores.map(s => el('li', {}, el('span', { text: (s.eventTitle || T(s.reason || 'Ball')) + ' · ' + fmtStamp(s.at) }), el('span', { class: s.delta >= 0 ? 'pos' : 'neg', text: (s.delta >= 0 ? '+' : '') + s.delta })))) : el('p', { class: 'muted', text: 'Tarix bo‘sh.' })));
 }
 
 boot();
